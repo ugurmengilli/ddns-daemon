@@ -119,10 +119,10 @@ You **do not** need to reinstall or restart systemd when updating credentials or
 * **Editing `.env`** (e.g. updating API key, hostname, or domain ID):
   Changes take effect automatically on the next scheduled run because `update.sh` reads `.env` dynamically on each execution.
 * **Smart-Skip & Forcing an Immediate Update**:
-  Because Smart-Skip only calls the Dynu API when your IP changes, if your IP is currently the same, the script will skip the update. To force an immediate update with your new settings, clear the local cache file:
+  Smart-Skip caches `${CURRENT_IP}@${DYNU_DOMAIN_ID}` in `.last_ip`, so changing `DYNU_DOMAIN_ID` automatically triggers an update on the next run. If you only changed `DYNU_API_KEY` or `DYNU_TTL` while your IP and Domain ID stayed the same, clear the local cache file to force an immediate update:
 
   ```bash
-  rm .last_ip
+  rm -f .last_ip
   ./update.sh
   ```
 

@@ -17,26 +17,34 @@ fi
 # shellcheck source=/dev/null
 source "${SCRIPT_DIR}/.env"
 
-# Extract current IPv4 from target interface
-CURRENT_IP=$(ip -4 addr show "${NETWORK_INTERFACE}" 2>/dev/null \
-    | grep -oP '(?<=inet\s)\d+(\.\d+){3}' \
-    | head -1 || true)
+# Extract current IPv4 from target interface (wait up to 30s if DHCP is still initializing at boot)
+CURRENT_IP=""
+for _ in {1..6}; do
+    CURRENT_IP=$(ip -4 addr show "${NETWORK_INTERFACE}" 2>/dev/null \
+        | grep -oP '(?<=inet\s)\d+(\.\d+){3}' \
+        | head -1 || true)
+    if [[ -n "${CURRENT_IP}" ]]; then
+        break
+    fi
+    sleep 5
+done
 
 if [[ -z "${CURRENT_IP}" ]]; then
-    log "WARNING: No IPv4 address found on ${NETWORK_INTERFACE} yet"
-    exit 0
+    log "WARNING: No IPv4 address found on ${NETWORK_INTERFACE} after 30s"
+    exit 1
 fi
 
-# Smart Skip: only update Dynu if IP actually changed
+# Smart Skip: only update Dynu if IP or Domain ID changed
+CURRENT_STATE="${CURRENT_IP}@${DYNU_DOMAIN_ID}"
 if [[ -f "${STATE_FILE}" ]]; then
-    LAST_IP=$(cat "${STATE_FILE}" 2>/dev/null || true)
-    if [[ "${CURRENT_IP}" == "${LAST_IP}" ]]; then
-        # IP has not changed — skip API call entirely
+    LAST_STATE=$(cat "${STATE_FILE}" 2>/dev/null || true)
+    if [[ "${CURRENT_STATE}" == "${LAST_STATE}" ]]; then
+        # IP and Domain ID unchanged — skip API call entirely
         exit 0
     fi
 fi
 
-# IP changed or first run -> update Dynu
+# IP/Domain changed or first run -> update Dynu
 RESPONSE=$(curl -s -w "\n%{http_code}" -X POST \
     "https://api.dynu.com/v2/dns/${DYNU_DOMAIN_ID}" \
     -H "accept: application/json" \
@@ -50,7 +58,7 @@ HTTP_CODE=$(echo "${RESPONSE}" | tail -1)
 BODY=$(echo "${RESPONSE}" | head -1)
 
 if [[ "${HTTP_CODE}" == "200" ]]; then
-    echo "${CURRENT_IP}" > "${STATE_FILE}"
+    echo "${CURRENT_STATE}" > "${STATE_FILE}"
     log "OK: IP changed to ${CURRENT_IP} -> updated ${DYNU_HOSTNAME} (TTL=${DYNU_TTL:-60})"
 else
     log "FAIL: HTTP ${HTTP_CODE} - ${BODY}"

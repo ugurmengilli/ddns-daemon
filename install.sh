@@ -44,6 +44,8 @@ cat <<EOF > /etc/systemd/system/ddns-update.service
 Description=Dynu Smart DDNS Updater
 After=network-online.target
 Wants=network-online.target
+StartLimitIntervalSec=120
+StartLimitBurst=4
 
 [Service]
 Type=oneshot
@@ -51,6 +53,8 @@ User=${TARGET_USER}
 Group=${TARGET_GROUP}
 WorkingDirectory=${SCRIPT_DIR}
 ExecStart=${SCRIPT_DIR}/update.sh
+Restart=on-failure
+RestartSec=15s
 
 [Install]
 WantedBy=multi-user.target
