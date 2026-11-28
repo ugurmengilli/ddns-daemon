@@ -42,6 +42,46 @@ graph TD
 
 ---
 
+## 📋 Prerequisites
+
+1. A free account on [Dynu](https://www.dynu.com/).
+2. A free DDNS domain added in your Dynu control panel (e.g., `myhost.freeddns.org`).
+3. An **API Key** generated from [Dynu API Credentials](https://www.dynu.com/en-US/ControlPanel/APICredentials).
+4. A Linux system with `systemd` and `curl`.
+
+---
+
+## 📦 Installation & Setup
+
+### 1. Configure Credentials
+
+Copy the sample environment file:
+
+```bash
+cp .env.example .env
+chmod 600 .env
+```
+
+Edit `.env` with your favorite editor:
+
+```ini
+DYNU_API_KEY="your_api_key_here"
+DYNU_DOMAIN_ID="12345678"
+DYNU_HOSTNAME="myhost.freeddns.org"
+NETWORK_INTERFACE="enp1s0"
+DYNU_TTL=120
+```
+
+> **Tip**: To find your `DYNU_DOMAIN_ID`, run:
+>
+> ```bash
+> curl -s -X GET "https://api.dynu.com/v2/dns" -H "API-Key: YOUR_API_KEY"
+> ```
+>
+> Look for the `"id"` field corresponding to your hostname.
+
+---
+
 ## 📄 License
 
 This project is licensed under the [MIT License](LICENSE).
