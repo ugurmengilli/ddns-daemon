@@ -1,2 +1,8 @@
 # Secrets and credentials
 .env
+
+# Dynamic state and cache
+.last_ip
+
+# Log files
+*.log

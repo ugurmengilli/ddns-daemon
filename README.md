@@ -80,6 +80,57 @@ DYNU_TTL=120
 >
 > Look for the `"id"` field corresponding to your hostname.
 
+### 2. Install and Start the Service
+
+Run the installer with `sudo`. It automatically detects your user account and installs the systemd units:
+
+```bash
+sudo ./install.sh
+```
+
+That's it! The systemd timer is now active and will keep your domain updated automatically.
+
+---
+
+## 🔍 Monitoring & Logs
+
+View activity and update history directly in the local log file:
+
+```bash
+# View all logs
+cat ddns.log
+
+# Monitor live updates
+tail -f ddns.log
+```
+
+Check the systemd timer status:
+
+```bash
+systemctl status ddns-update.timer
+```
+
+---
+
+## 🔄 Modifying Configuration
+
+You **do not** need to reinstall or restart systemd when updating credentials or domain settings:
+
+* **Editing `.env`** (e.g. updating API key, hostname, or domain ID):
+  Changes take effect automatically on the next scheduled run because `update.sh` reads `.env` dynamically on each execution.
+* **Smart-Skip & Forcing an Immediate Update**:
+  Because Smart-Skip only calls the Dynu API when your IP changes, if your IP is currently the same, the script will skip the update. To force an immediate update with your new settings, clear the local cache file:
+
+  ```bash
+  rm .last_ip
+  ./update.sh
+  ```
+
+* **When is reinstall needed?**
+  You only need to re-run `sudo ./install.sh` if you:
+  * Change the timer interval (e.g., from 1 hour to 30 minutes in `install.sh`).
+  * Move the repository to a different folder path.
+
 ---
 
 ## 📄 License
